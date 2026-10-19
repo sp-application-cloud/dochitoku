@@ -1,28 +1,32 @@
+/** シンプル・清潔・見やすい（MASTER_PROMPT §48）：落ち着いたグリーンを基調にする */
 export const colors = {
-  bg: '#F7F4EE',
+  bg: '#F5F6F2',
   card: '#FFFFFF',
-  ink: '#1D2230',
-  sub: '#5F6675',
-  faint: '#9AA0AC',
-  line: '#E6E1D8',
-  field: '#F3EFE8',
-  /** A側のアクセント */
-  a: '#E8613C',
-  aSoft: '#FDEBE4',
-  /** B側のアクセント */
-  b: '#1F8A8A',
-  bSoft: '#E0F2F1',
-  tie: '#7A6FBF',
-  tieSoft: '#ECEAF8',
-  primary: '#1D2230',
-  error: '#C0392B',
-  errorSoft: '#FBEAEA',
-  good: '#2E7D4F',
+  ink: '#1E2822',
+  sub: '#5D6A62',
+  faint: '#8E9A92',
+  line: '#E2E6E0',
+  primary: '#2E7D5B',
+  primaryDark: '#22654A',
+  primarySoft: '#E2F0E8',
+  warn: '#C0392B',
+  warnSoft: '#FBE9E7',
+  soon: '#D35400',
+  soonSoft: '#FDF0E6',
+  favorite: '#D81B60',
+  errand: '#6B4FA0',
+  errandSoft: '#EFEAF7',
+  shopping: '#1F6FB2',
+  shoppingSoft: '#E5F0FA',
+  overlay: 'rgba(20, 28, 24, 0.45)',
 };
 
-export const radius = { s: 8, m: 12, l: 18 };
+export const radius = { s: 6, m: 10, l: 14 };
 
-export const sideColor = (side: 'A' | 'B' | 'tie') =>
-  side === 'A' ? colors.a : side === 'B' ? colors.b : colors.tie;
-export const sideSoft = (side: 'A' | 'B' | 'tie') =>
-  side === 'A' ? colors.aSoft : side === 'B' ? colors.bSoft : colors.tieSoft;
+export const font = {
+  title: 20,
+  h2: 17,
+  body: 15,
+  small: 13,
+  tiny: 11,
+};
