@@ -1,0 +1,58 @@
+# どっち得？（Expo / React Native）
+
+「お金・時間・手間を全部考えたら、結局どれが一番得なのか？」を数字で比べるスマホアプリです。
+計算エンジンは仕様書「『どっち得？』計算エンジン詳細仕様書」にもとづいて実装しています。
+
+## 動かし方
+
+前提：Node.js 20 以上、スマホに **Expo Go** アプリ（iOS / Android）
+
+```bash
+npm install
+npx expo start        # 表示されたQRコードを Expo Go で読み取ると実機で動きます
+npm test              # 計算エンジンの自動テスト（仕様書のテストケース）
+npm run typecheck     # 型チェック
+npx expo start --web  # ブラウザで確認
+```
+
+ストア配信用のビルドは EAS を使います：`npx eas-cli@latest build -p ios` / `-p android`
+
+## 構成
+
+```
+src/
+  engine/                         計算ロジック（UIから完全に分離・純粋なTypeScript）
+    TimeValueCalculator.ts        時間価値・時間コスト（3章・31章）
+    ScoreCalculator.ts            相対スコア・同点判定・お得率・総合スコア（4章・20〜30章）
+    ProductComparisonCalculator.ts 商品比較（5〜6章）
+    MealComparisonCalculator.ts   外食vs自炊（7〜11章）
+    SubscriptionComparisonCalculator.ts サブスク（12〜13章）
+    TransportationCalculator.ts   移動比較（14〜15章）
+    PurchaseCalculator.ts         買う vs 買わない（16〜19章）
+    MoneyTimeComparator.ts        「金額＋時間×時間価値」の共通処理
+    ResultBuilder.ts              結果（見出し・スコア・理由・注記）の組み立て
+    __tests__/                    仕様書の全テストケース（金額±1円、割合±0.1pt）
+  categories/                     各カテゴリの入力フォームと engine の橋渡し
+  components/                     共通UI・結果表示（ResultView）
+  app/                            画面（Expo Router）：ホーム / 比較 / 設定
+  state/SettingsContext.tsx       ユーザー設定（端末に保存）
+  state/savedLogic.ts             保存した比較の上限・追加・削除・重複判定（テストあり）
+  state/SavedContext.tsx          保存した比較（端末に保存）
+```
+
+## 画面
+
+- **ホーム**：5カテゴリと現在の設定（時間価値・価値観）
+- **画面移動**：比較画面の左上に「ホーム」、設定画面に「戻る」ボタン。比較画面の上部タブと下部「ほかの比較をする」から別カテゴリへ直接移動できます（URLを直接開いた場合もホームへ戻れます）
+- **比較画面**：A/B入力 →「比較する」で結果。時間価値のチップを切り替えると即座に再計算され、勝者が入れ替わる様子が確認できます（11章）
+- **結果**：判定、差額・短縮時間・お得率、コスパ/タイパ/満足度/総合のスコア、実際の数字、判定理由、あなたの設定（32章・36章）
+- **保存**：「比較する」の後に「この比較を保存しますか？（はい／いいえ）」を表示。各項目10件まで（5項目で最大50件）で、上限に達すると保存できない旨を案内します。同じ入力・同じ設定の比較は重複保存しません。結果の上の「この比較を保存する」からも保存できます
+- **保存一覧**（ホーム／比較画面右上から）：項目ごとの件数（n / 10）、削除（確認あり）、詳細では保存時の入力と設定で結果を再表示し、「この条件で比較し直す」で入力を読み込めます。保存データは端末内（AsyncStorage）に保存
+- **設定**：時間価値（プリセット＋自由入力、換算しないモード）、価値観（バランス/節約/時間/カスタム：合計100%チェック）、ポイントの扱い
+
+仕様書との差分・確認事項は `SPEC_NOTES.md` を参照してください。
+
+## アイコン・素材
+
+- 画面内アイコン：[Phosphor Icons](https://phosphoricons.com)（MIT License・商用利用可）。使用する14個のパスデータだけを `src/components/iconPaths.ts` に収録し、`react-native-svg` で描画しています。ライセンス全文は `THIRD_PARTY_LICENSE_phosphor.txt`。
+- アプリアイコン（`assets/`）：本プロジェクト用に作成したオリジナル（シーソーに A＝円・B＝四角）。
