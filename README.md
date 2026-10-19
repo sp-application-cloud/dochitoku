@@ -1,58 +1,121 @@
-# どっち得？（Expo / React Native）
+# おつかいリスト（購入予定リスト・おつかいリスト管理アプリ）
 
-「お金・時間・手間を全部考えたら、結局どれが一番得なのか？」を数字で比べるスマホアプリです。
-計算エンジンは仕様書「『どっち得？』計算エンジン詳細仕様書」にもとづいて実装しています。
+購入予定の商品・おつかい・店舗・買い物・購入履歴を一体で管理するスマホアプリです（Expo / React Native / TypeScript）。
+「何を買うか → どこで買うか → 誰が買うか → 買い物中に確認 → 購入済み → 履歴」を一連の流れで扱います。
+iOS・Android・ブラウザの3つで同じコードが動きます。
+
+- 仕様：`購入予定リスト・おつかいリスト管理アプリ_詳細仕様書_v2.0.docx`、`MASTER_PROMPT.md`
+- 仕様と実装の差異：[`SPEC_NOTES.md`](SPEC_NOTES.md)
 
 ## 動かし方
 
-前提：Node.js 20 以上、スマホに **Expo Go** アプリ（iOS / Android）
+前提：Node.js 20 以上（Android Studio・Xcode は不要）
 
 ```bash
 npm install
-npx expo start        # 表示されたQRコードを Expo Go で読み取ると実機で動きます
-npm test              # 計算エンジンの自動テスト（仕様書のテストケース）
-npm run typecheck     # 型チェック
-npx expo start --web  # ブラウザで確認
+npx expo start --web   # ブラウザで確認
+npx expo start         # 表示されたQRコードをスマホの Expo Go アプリで読み取ると実機で動きます
+npm test               # 業務ロジックの自動テスト（48件）
+npm run typecheck      # 型チェック
+npm run build:web      # Web版を dist/ に出力
 ```
 
-ストア配信用のビルドは EAS を使います：`npx eas-cli@latest build -p ios` / `-p android`
+## GitHub へのアップと Web 公開（GitHub Pages）
+
+```bash
+git remote add origin https://github.com/<ユーザー名>/<リポジトリ名>.git
+git push -u origin main
+```
+
+1. GitHub のリポジトリ画面で **Settings → Pages → Source** を **GitHub Actions** にします（初回のみ）。
+2. 以降は `main` に push するたびに `.github/workflows/deploy-web.yml` が
+   型チェック → テスト → Web版ビルド → 公開 を自動で行います。
+3. 公開先：`https://<ユーザー名>.github.io/<リポジトリ名>/`
+
+※ リポジトリ名に合わせたパス（baseUrl）はワークフローが自動で設定します（`app.config.js`）。
+
+## Android 実機で確認する（APK を GitHub Actions で作る）
+
+`.github/workflows/build-android-apk.yml` が、GitHub 上で APK を自動で作ります（Android Studio・Expo アカウントは不要）。
+
+1. `main` に push すると自動で始まります（約15〜25分）。手動で動かす場合は GitHub の **Actions → Build Android APK → Run workflow**。
+2. 終わったら、その実行結果のページ下部 **Artifacts** から `otsukai-list-….apk` をダウンロードします（zip に入っています。保存期間30日）。
+3. スマホに APK を送り（Google ドライブ・メール添付など）、タップしてインストールします。
+   初回は「この提供元のアプリを許可」を求められるので許可してください。
+4. 新しい APK は上書きインストールできます（データは残ります）。
+
+`v1.0.0` のようなタグを push すると、Releases ページにも APK が添付されます。
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+※ テスト配布用に Expo 標準のデバッグ用の鍵で署名しています。Google Play で公開するときは自分の署名鍵に切り替えてください。
+※ iPhone は APK を使えません。iPhone では Expo Go（`npx expo start`）で確認してください。
+
+## ストア配信用のビルド（必要になったら）
+
+EAS（Expo のクラウドビルド）を使います。手元に Android Studio は不要です。
+```bash
+npx eas-cli@latest build -p android   # APK / AAB
+npx eas-cli@latest build -p ios
+```
+
+## 機能（MVP）
+
+| 画面 | 主な機能 |
+|---|---|
+| ホーム | 今日買うもの・期限切れ・期限間近・おつかい件数、期限が近い商品、お気に入り店舗（未購入件数・買い物開始）、地図への導線、買い物中の再開、商品追加 |
+| 購入予定 | 商品名・数量・店舗・期限・優先度・状態の一覧、チェックで購入済み（金額は任意）、状態/店舗/カテゴリ/期限/優先度で絞り込み、メニュー（編集・おつかい化・削除） |
+| 商品追加・詳細 | 商品名（必須）・数量・単位・カテゴリ・店舗（登録店舗 or 地図から選択）・予算・優先度・期限・担当者・メモ、重複登録の確認（数量を追加／別商品）、購入済みにする、おつかいにする、削除、再購入 |
+| おつかい | 進行中/購入済み/キャンセル、依頼（新しく追加 or 購入予定から選ぶ）、依頼者・担当者・店舗・期限・メモ、確認する→買い物開始→購入完了、キャンセル |
+| 買い物モード | 店舗の購入予定＋おつかい商品を大きな行で表示、チェック（この時点では未確定）、進捗、購入完了（チェック済みのみ購入済み＋履歴、未チェックは購入予定に残る）、中断 |
+| マップ | OpenStreetMap、現在地周辺の店舗ピン、カテゴリ・範囲（500m〜5km）・お気に入り・購入予定ありで絞り込み、店舗名/住所キーワード、地名検索、このエリアで検索、リスト表示（距離順）、ピン→店舗カード（店舗詳細／この店舗で買う／お気に入り）、長押し（PCは右クリック）で店舗を手動登録 |
+| 店舗詳細 | 住所・カテゴリ・営業時間・電話・情報源、お気に入り、購入予定・おつかい一覧、買い物開始、商品追加、メモ、経路案内、編集、削除 |
+| 購入履歴 | 日付ごとの一覧、検索、もう一度購入予定に追加 |
+| 検索 | 商品・店舗・おつかい、購入済みを含む/含まない、店舗・カテゴリ・期限で絞り込み |
+| 通知設定 | 一括停止、期限間近（1〜3日前）、期限超過、おつかい依頼、おつかい期限（スマホアプリのみ） |
+| カテゴリ・メンバー・店舗管理 | 追加・名前変更・削除、店舗の検索・お気に入り・手動登録 |
+
+### データの安全性
+- データは端末内（ブラウザ版はそのブラウザ内）に保存され、オフラインでも使えます。
+- 更新は「コピーに処理 → 成功したら丸ごと差し替え」で行い、途中で失敗しても中途半端な状態は保存されません（トランザクション）。
+- 購入完了・削除などは二重タップしても1回分しか実行されません。
+- 買い物中にアプリを閉じた場合は、次回起動時に「再開／終了」を確認します。
+
+## 外部サービス（APIキー不要）
+
+| 用途 | サービス | 変更方法 |
+|---|---|---|
+| 地図タイル | OpenStreetMap 標準タイル（Leaflet で表示） | `src/components/map/types.ts` |
+| 周辺店舗検索 | Overpass API | 環境変数 `EXPO_PUBLIC_OVERPASS_URL` |
+| 住所・地名検索 | Nominatim | 環境変数 `EXPO_PUBLIC_NOMINATIM_URL` |
+
+**一般公開する場合の注意**：OSM 公式のタイル・Nominatim・公開 Overpass サーバーは大量アクセスや商用利用に向きません。利用者が増える場合は自前サーバーまたは商用プロバイダ（MapTiler、Stadia Maps など）へ切り替えてください。
+APIキーが必要なサービスに変える場合も、キーをソースコードに書かず `.env.local`（Git 管理外）に置いてください。
+
+表示：地図と店舗詳細に「© OpenStreetMap contributors」を表示しています。アイコンは Phosphor Icons（MIT、`THIRD_PARTY_LICENSE_phosphor.txt`）。
 
 ## 構成
 
 ```
 src/
-  engine/                         計算ロジック（UIから完全に分離・純粋なTypeScript）
-    TimeValueCalculator.ts        時間価値・時間コスト（3章・31章）
-    ScoreCalculator.ts            相対スコア・同点判定・お得率・総合スコア（4章・20〜30章）
-    ProductComparisonCalculator.ts 商品比較（5〜6章）
-    MealComparisonCalculator.ts   外食vs自炊（7〜11章）
-    SubscriptionComparisonCalculator.ts サブスク（12〜13章）
-    TransportationCalculator.ts   移動比較（14〜15章）
-    PurchaseCalculator.ts         買う vs 買わない（16〜19章）
-    MoneyTimeComparator.ts        「金額＋時間×時間価値」の共通処理
-    ResultBuilder.ts              結果（見出し・スコア・理由・注記）の組み立て
-    __tests__/                    仕様書の全テストケース（金額±1円、割合±0.1pt）
-  categories/                     各カテゴリの入力フォームと engine の橋渡し
-  components/                     共通UI・結果表示（ResultView）
-  app/                            画面（Expo Router）：ホーム / 比較 / 設定
-  state/SettingsContext.tsx       ユーザー設定（端末に保存）
-  state/savedLogic.ts             保存した比較の上限・追加・削除・重複判定（テストあり）
-  state/SavedContext.tsx          保存した比較（端末に保存）
+  app/                 画面（Expo Router）。(tabs) はホーム・購入予定・マップ・おつかい・メニュー
+  domain/
+    types.ts           データモデル・状態の定義
+    logic/             入力チェック・重複検知・おつかいの状態遷移・距離・日付・OSM変換（画面から独立）
+    usecases/          商品・買い物・おつかい・店舗・設定の業務処理
+    __tests__/         自動テスト
+  data/                保存データの形（db.ts）・一覧用の抽出（selectors.ts）
+  state/               データストア（読み取り・トランザクション・保存）
+  services/            店舗検索・現在地・通知
+  components/          共通部品・ダイアログ・地図（Web: Leaflet / スマホ: WebView＋Leaflet）
 ```
 
-## 画面
+## 未実装（仕様上「初期版では後回し」）
+家族共有（複数端末の同期）、AI機能、定期購入、予算分析、レシート読み取り、価格比較、ルート最適化。
 
-- **ホーム**：5カテゴリと現在の設定（時間価値・価値観）
-- **画面移動**：比較画面の左上に「ホーム」、設定画面に「戻る」ボタン。比較画面の上部タブと下部「ほかの比較をする」から別カテゴリへ直接移動できます（URLを直接開いた場合もホームへ戻れます）
-- **比較画面**：A/B入力 →「比較する」で結果。時間価値のチップを切り替えると即座に再計算され、勝者が入れ替わる様子が確認できます（11章）
-- **結果**：判定、差額・短縮時間・お得率、コスパ/タイパ/満足度/総合のスコア、実際の数字、判定理由、あなたの設定（32章・36章）
-- **保存**：「比較する」の後に「この比較を保存しますか？（はい／いいえ）」を表示。各項目10件まで（5項目で最大50件）で、上限に達すると保存できない旨を案内します。同じ入力・同じ設定の比較は重複保存しません。結果の上の「この比較を保存する」からも保存できます
-- **保存一覧**（ホーム／比較画面右上から）：項目ごとの件数（n / 10）、削除（確認あり）、詳細では保存時の入力と設定で結果を再表示し、「この条件で比較し直す」で入力を読み込めます。保存データは端末内（AsyncStorage）に保存
-- **設定**：時間価値（プリセット＋自由入力、換算しないモード）、価値観（バランス/節約/時間/カスタム：合計100%チェック）、ポイントの扱い
-
-仕様書との差分・確認事項は `SPEC_NOTES.md` を参照してください。
-
-## アイコン・素材
-
-- 画面内アイコン：[Phosphor Icons](https://phosphoricons.com)（MIT License・商用利用可）。使用する14個のパスデータだけを `src/components/iconPaths.ts` に収録し、`react-native-svg` で描画しています。ライセンス全文は `THIRD_PARTY_LICENSE_phosphor.txt`。
-- アプリアイコン（`assets/`）：本プロジェクト用に作成したオリジナル（シーソーに A＝円・B＝四角）。
+## 既知の制約
+- ブラウザ版では通知は届きません（設定画面に表示）。
+- ブラウザ版のデータはそのブラウザ内だけに保存されます（別の端末・ブラウザとは共有されません）。
+- Claude 上のプレビュー版は外部への通信が制限されるため、地図の背景と店舗検索は表示されません。GitHub Pages や `npx expo start --web` では表示されます。
+- 実機（iOS / Android）での動作確認はまだです。Android は上記の APK、iPhone は Expo Go で確認してください。
