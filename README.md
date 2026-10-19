@@ -15,7 +15,28 @@ npm run typecheck     # 型チェック
 npx expo start --web  # ブラウザで確認
 ```
 
-ストア配信用のビルドは EAS を使います：`npx eas-cli@latest build -p ios` / `-p android`
+## Android 実機用の APK を作る（GitHub Actions）
+
+`.github/workflows/build-android-apk.yml` により、GitHub 上で APK を自動で作ります。Android Studio や Expo のアカウントは不要です。
+
+1. このフォルダを GitHub のリポジトリに push します（ブランチ名は `main`）。push すると自動でビルドが始まります（約15〜25分）。手動で動かす場合は **Actions → Build Android APK → Run workflow**。
+2. 終わったら、その実行結果のページ下部 **Artifacts** から `dotchitoku-….apk` をダウンロードします（zip に入っています。保存期間30日）。
+3. スマホに APK を送り（Google ドライブ・メール添付など）、タップしてインストールします。初回は「この提供元のアプリを許可」を求められるので許可してください。
+4. 新しい APK は上書きインストールできます（保存した比較や設定は残ります）。
+
+`v1.0.0` のようなタグを push すると、Releases ページにも APK が添付されます。
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+- アプリID（パッケージ名）は `app.dotchitoku`、APK の通し番号（versionCode）は Actions の実行番号が自動で入ります（`app.config.js`）。
+- 対象はスマホ向けの CPU（arm64 / armv7）に絞っています。パソコン上の Android エミュレーターでは動かない場合があります。
+- テスト配布用に Expo 標準のデバッグ用の鍵で署名しています。Google Play で公開するときは自分の署名鍵に切り替えてください。
+- iPhone は APK を使えません。iPhone では Expo Go（`npx expo start`）で確認してください。
+
+## ストア配信用のビルド（必要になったら）
+
+EAS を使います：`npx eas-cli@latest build -p ios` / `-p android`
 
 ## 構成
 
