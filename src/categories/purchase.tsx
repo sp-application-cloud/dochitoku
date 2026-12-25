@@ -23,8 +23,8 @@ function Form({ state, setState }: FormProps<State>) {
     <Card>
       <TextField label="商品名" value={state.label} onChange={(t) => set({ label: t })} placeholder="例：ロボット掃除機" />
       <NumberField label="購入価格" value={state.price} onChange={(t) => set({ price: t })} suffix="円" accent={colors.b} />
-      <NumberField label="1回あたりの節約時間" value={state.savedMinutes} onChange={(t) => set({ savedMinutes: t })} suffix="分" accent={colors.b} />
-      <NumberField label="使用頻度" value={state.frequency} onChange={(t) => set({ frequency: t })} suffix="回" accent={colors.b} />
+      <NumberField label="1回あたりの節約時間" value={state.savedMinutes} onChange={(t) => set({ savedMinutes: t })} suffix="分" accent={colors.b} quick={[5, 10, 15, 30, 60]} />
+      <NumberField label="使用頻度" value={state.frequency} onChange={(t) => set({ frequency: t })} suffix="回" accent={colors.b} quick={[1, 2, 3, 5, 7]} />
       <View style={{ marginTop: 8 }}>
         <Chips
           small
@@ -38,7 +38,7 @@ function Form({ state, setState }: FormProps<State>) {
           accent={colors.b}
         />
       </View>
-      <NumberField label="使用予定年数" value={state.years} onChange={(t) => set({ years: t })} suffix="年" accent={colors.b} />
+      <NumberField label="使用予定年数" value={state.years} onChange={(t) => set({ years: t })} suffix="年" accent={colors.b} quick={[1, 3, 5, 7, 10]} />
       <NumberField label="その他の年間節約額（電気代・外注費など）" value={state.other} onChange={(t) => set({ other: t })} suffix="円" optional accent={colors.b} />
       <NumberField label="年間維持費" value={state.maintenance} onChange={(t) => set({ maintenance: t })} suffix="円" optional accent={colors.b} />
     </Card>

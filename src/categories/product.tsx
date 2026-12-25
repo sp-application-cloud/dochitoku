@@ -38,8 +38,8 @@ function SideForm({ side, v, set }: { side: 'A' | 'B'; v: Side; set: (p: Partial
       </Pressable>
       {open && (
         <>
-          <NumberField label="割引率" value={v.discount} onChange={(t) => set({ discount: t })} suffix="%OFF" optional accent={accent} />
-          <NumberField label="ポイント還元率" value={v.point} onChange={(t) => set({ point: t })} suffix="%" optional accent={accent} />
+          <NumberField label="割引率" value={v.discount} onChange={(t) => set({ discount: t })} suffix="%OFF" optional accent={accent} quick={[10, 20, 30, 50]} quickUnit="%" />
+          <NumberField label="ポイント還元率" value={v.point} onChange={(t) => set({ point: t })} suffix="%" optional accent={accent} quick={[1, 3, 5, 10]} />
         </>
       )}
       <SatisfactionPicker value={v.satisfaction} onChange={(n) => set({ satisfaction: n })} accent={accent} />
@@ -48,9 +48,16 @@ function SideForm({ side, v, set }: { side: 'A' | 'B'; v: Side; set: (p: Partial
 }
 
 function Form({ state, setState }: FormProps<State>) {
+  // Aの単位を変えたとき、Bの数量がまだ空ならBの単位もそろえる（入力の手間を減らす）
+  const onA = (p: Partial<Side>) =>
+    setState((prev) => ({
+      ...prev,
+      a: { ...prev.a, ...p },
+      b: p.unit && prev.b.quantity === '' ? { ...prev.b, unit: p.unit } : prev.b,
+    }));
   return (
     <>
-      <SideForm side="A" v={state.a} set={patchSide(setState, 'a')} />
+      <SideForm side="A" v={state.a} set={onA} />
       <SideForm side="B" v={state.b} set={patchSide(setState, 'b')} />
     </>
   );

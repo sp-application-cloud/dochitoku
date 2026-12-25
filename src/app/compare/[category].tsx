@@ -1,5 +1,5 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findCategory } from '../../categories';
@@ -7,14 +7,16 @@ import { titleOf } from '../../categories/types';
 import { CategoryTabs, OtherComparisons } from '../../components/CategorySwitcher';
 import { goHome } from '../../components/HeaderBack';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { FieldChainProvider } from '../../components/FieldChain';
 import { Icon } from '../../components/icons';
 import { Chips, ErrorBox, GhostButton, PrimaryButton } from '../../components/ui';
 import { ResultView } from '../../components/ResultView';
-import { ComparisonResult, HOURLY_VALUE_PRESETS, ValidationError, num } from '../../engine';
+import { ComparisonResult, HOURLY_VALUE_PRESETS, ValidationError, num, yen } from '../../engine';
+import { clearDraft, isPristine, loadDraft, mergeDraft, saveDraft } from '../../state/drafts';
 import { useSaved } from '../../state/SavedContext';
 import { useSettings } from '../../state/SettingsContext';
 import { MAX_PER_CATEGORY, SavedCategoryId, countByCategory, findDuplicate } from '../../state/savedLogic';
-import { colors, radius } from '../../theme';
+import { colors, radius, sideColor, sideSoft } from '../../theme';
 
 export default function CompareScreen() {
   const { category, from } = useLocalSearchParams<{ category: string; from?: string }>();
@@ -40,6 +42,52 @@ function CompareBody({ category, from }: { category: string; from?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const [restored, setRestored] = useState(false);
+
+  // 前回の入力を復元（保存した比較から開いたときは除く）。読み込み前に入力が始まっていたら上書きしない
+  const draftReady = useRef(false);
+  useEffect(() => {
+    if (!def || loadedFrom) {
+      draftReady.current = true;
+      return;
+    }
+    let alive = true;
+    loadDraft(def.id).then((d) => {
+      if (!alive) return;
+      if (d !== undefined) {
+        const merged = mergeDraft(def.initial, d);
+        if (!isPristine(def.initial, merged)) {
+          setState((prev: unknown) => {
+            if (!isPristine(def.initial, prev)) return prev;
+            setRestored(true);
+            return merged;
+          });
+        }
+      }
+      draftReady.current = true;
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 入力のたびに下書きとして残す（少し待ってからまとめて保存）
+  useEffect(() => {
+    if (!def || !draftReady.current) return;
+    const t = setTimeout(() => (isPristine(def.initial, state) ? clearDraft(def.id) : saveDraft(def.id, state)), 300);
+    return () => clearTimeout(t);
+  }, [def, state]);
+
+  // 入力がそろった時点で判定を出す（エラーは「比較する」を押したときだけ表示）
+  const preview = useMemo<ComparisonResult | null>(() => {
+    if (!def) return null;
+    try {
+      return def.compute(state, settings);
+    } catch {
+      return null;
+    }
+  }, [def, state, settings]);
 
   const run = useCallback(
     (scroll: boolean): ComparisonResult | null => {
@@ -93,15 +141,21 @@ function CompareBody({ category, from }: { category: string; from?: string }) {
     }
   };
 
-  // 結果表示中に設定（時間価値など）を変えたら再計算する：時間価値で勝者が変わることを体感できるように
+  // 結果を表示しているあいだは、入力や時間価値を変えるとすぐに結果も更新する
   const shown = useRef(false);
-  useEffect(() => {
-    if (shown.current) run(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings]);
   useEffect(() => {
     shown.current = result !== null;
   }, [result]);
+  useEffect(() => {
+    if (shown.current) setResult(preview);
+  }, [preview]);
+
+  const resetForm = (next: unknown) => {
+    setState(next);
+    setResult(null);
+    setError(null);
+    setRestored(false);
+  };
 
   if (!def) {
     return (
@@ -131,9 +185,31 @@ function CompareBody({ category, from }: { category: string; from?: string }) {
           <Text style={s.desc}>{def.description}</Text>
         </View>
         <View style={s.actions}>
-          <GhostButton label="例を入れる" onPress={() => { setState(def.sample); setResult(null); setError(null); }} />
-          <GhostButton label="クリア" onPress={() => { setState(def.initial); setResult(null); setError(null); }} />
+          <GhostButton label="例を入れる" onPress={() => resetForm(def.sample)} />
+          <GhostButton
+            label="クリア"
+            onPress={() => {
+              resetForm(def.initial);
+              clearDraft(def.id);
+            }}
+          />
         </View>
+
+        {restored && (
+          <View style={s.loaded}>
+            <Icon name="reload" size={16} color={colors.b} weight="bold" />
+            <Text style={s.loadedText}>前回の入力を復元しました。</Text>
+            <Pressable
+              onPress={() => {
+                resetForm(def.initial);
+                clearDraft(def.id);
+              }}
+              hitSlop={8}
+            >
+              <Text style={s.loadedLink}>クリアする</Text>
+            </Pressable>
+          </View>
+        )}
 
         {loadedFrom && (
           <View style={s.loaded}>
@@ -163,9 +239,11 @@ function CompareBody({ category, from }: { category: string; from?: string }) {
           </View>
         )}
 
-        <Form state={state} setState={setState as never} />
+        <FieldChainProvider>
+          <Form state={state} setState={setState as never} />
+        </FieldChainProvider>
 
-        {error && <ErrorBox message={error} />}
+        {error && !preview && <ErrorBox message={error} />}
         <PrimaryButton label="比較する" onPress={compareAndAsk} />
 
         <View onLayout={(e) => (resultY.current = e.nativeEvent.layout.y)}>
@@ -182,6 +260,8 @@ function CompareBody({ category, from }: { category: string; from?: string }) {
 
         <OtherComparisons current={def.id} onSelect={switchTo} onHome={goHome} />
       </ScrollView>
+
+      {preview && !result && <VerdictBar result={preview} onOpen={compareAndAsk} bottom={insets.bottom} />}
 
       <ConfirmDialog
         visible={dialog === 'ask'}
@@ -237,6 +317,63 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   loadedText: { flex: 1, fontSize: 12, color: colors.ink, lineHeight: 17 },
+  loadedLink: { fontSize: 12, fontWeight: '800', color: colors.b, textDecorationLine: 'underline' },
+});
+
+/** 入力がそろうと画面下に出る判定バー。タップで詳しい結果へ */
+function VerdictBar({ result, onOpen, bottom }: { result: ComparisonResult; onOpen: () => void; bottom: number }) {
+  const W = result.winner === 'A' ? result.labels.a : result.winner === 'B' ? result.labels.b : '';
+  const sub =
+    result.moneyDiff !== undefined && result.winner !== 'tie'
+      ? `${W}の方が${yen(result.moneyDiff)}お得${result.moneyDiffUnit ?? ''}`
+      : result.savingRate !== undefined
+        ? `差は${result.savingRate < 1 ? result.savingRate.toFixed(2) : result.savingRate.toFixed(1)}%`
+        : '';
+  return (
+    <View style={[vb.wrap, { paddingBottom: Math.max(bottom, 10) }]}>
+      <Pressable
+        onPress={onOpen}
+        style={({ pressed }) => [vb.bar, { backgroundColor: sideSoft(result.winner), borderColor: sideColor(result.winner) }, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`判定 ${result.headline}。タップで詳しい結果`}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={[vb.headline, { color: sideColor(result.winner) }]} numberOfLines={1}>
+            {result.headline}
+          </Text>
+          {sub ? (
+            <Text style={vb.sub} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
+        <View style={[vb.btn, { backgroundColor: sideColor(result.winner) }]}>
+          <Text style={vb.btnText}>結果を見る</Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+const vb = StyleSheet.create({
+  wrap: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: radius.l,
+    borderWidth: 1.5,
+    paddingVertical: 10,
+    paddingLeft: 14,
+    paddingRight: 8,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  headline: { fontSize: 17, fontWeight: '900' },
+  sub: { fontSize: 12, color: colors.ink, fontWeight: '700', marginTop: 2 },
+  btn: { borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 10 },
+  btnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
 });
 
 /** 結果の上に出す保存状態のバー */

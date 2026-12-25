@@ -44,8 +44,8 @@ function SideForm({ side, v, set }: { side: 'A' | 'B'; v: Side; set: (p: Partial
         />
       </View>
       <NumberField label={v.billing === 'monthly' ? '月額料金' : '年額料金'} value={v.fee} onChange={(t) => set({ fee: t })} suffix="円" accent={accent} />
-      <NumberField label="月間利用時間" value={v.hours} onChange={(t) => set({ hours: t })} suffix="時間" optional accent={accent} />
-      <NumberField label="月間利用回数" value={v.uses} onChange={(t) => set({ uses: t })} suffix="回" optional accent={accent} />
+      <NumberField label="月間利用時間" value={v.hours} onChange={(t) => set({ hours: t })} suffix="時間" optional accent={accent} quick={[1, 5, 10, 20, 30]} />
+      <NumberField label="月間利用回数" value={v.uses} onChange={(t) => set({ uses: t })} suffix="回" optional accent={accent} quick={[1, 4, 8, 12, 30]} />
       <Pressable onPress={() => setMore(!more)} style={{ marginTop: 12 }}>
         <Text style={[styles.fieldLabel, { color: accent }]}>{more ? '− 詳細を閉じる' : '＋ 初期費用・広告時間など'}</Text>
       </Pressable>
@@ -53,7 +53,7 @@ function SideForm({ side, v, set }: { side: 'A' | 'B'; v: Side; set: (p: Partial
         <>
           <NumberField label="初期費用" value={v.initialFee} onChange={(t) => set({ initialFee: t })} suffix="円" optional accent={accent} />
           <NumberField label="年間追加料金" value={v.annualExtra} onChange={(t) => set({ annualExtra: t })} suffix="円" optional accent={accent} />
-          <NumberField label="広告など余計にかかる時間" value={v.overhead} onChange={(t) => set({ overhead: t })} suffix="分/月" optional accent={accent} />
+          <NumberField label="広告など余計にかかる時間" value={v.overhead} onChange={(t) => set({ overhead: t })} suffix="分/月" optional accent={accent} quick={[10, 30, 60]} quickUnit="分" />
         </>
       )}
       <SatisfactionPicker value={v.satisfaction} onChange={(n) => set({ satisfaction: n })} accent={accent} />

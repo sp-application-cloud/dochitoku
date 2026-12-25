@@ -22,14 +22,14 @@ function Form({ state, setState }: FormProps<State>) {
     <>
       <SideCard side="A" title="外食">
         <NumberField label="外食費" value={state.eatPrice} onChange={(t) => set({ eatPrice: t })} suffix="円" accent={colors.a} />
-        <NumberField label="かかる時間（移動・待ち時間込み）" value={state.eatMinutes} onChange={(t) => set({ eatMinutes: t })} suffix="分" accent={colors.a} />
+        <NumberField label="かかる時間（移動・待ち時間込み）" value={state.eatMinutes} onChange={(t) => set({ eatMinutes: t })} suffix="分" accent={colors.a} quick={[10, 20, 30, 45, 60]} />
         <SatisfactionPicker value={state.eatSat} onChange={(n) => set({ eatSat: n })} accent={colors.a} />
       </SideCard>
       <SideCard side="B" title="自炊">
         <NumberField label="食材費" value={state.ingredient} onChange={(t) => set({ ingredient: t })} suffix="円" accent={colors.b} />
-        <NumberField label="調理時間" value={state.cookMin} onChange={(t) => set({ cookMin: t })} suffix="分" accent={colors.b} />
-        <NumberField label="買い物時間" value={state.shopMin} onChange={(t) => set({ shopMin: t })} suffix="分" optional accent={colors.b} />
-        <NumberField label="洗い物時間" value={state.dishMin} onChange={(t) => set({ dishMin: t })} suffix="分" optional accent={colors.b} />
+        <NumberField label="調理時間" value={state.cookMin} onChange={(t) => set({ cookMin: t })} suffix="分" accent={colors.b} quick={[10, 20, 30, 45, 60]} />
+        <NumberField label="買い物時間" value={state.shopMin} onChange={(t) => set({ shopMin: t })} suffix="分" optional accent={colors.b} quick={[10, 15, 20, 30]} />
+        <NumberField label="洗い物時間" value={state.dishMin} onChange={(t) => set({ dishMin: t })} suffix="分" optional accent={colors.b} quick={[5, 10, 15]} />
         <SatisfactionPicker value={state.cookSat} onChange={(n) => set({ cookSat: n })} accent={colors.b} />
       </SideCard>
     </>

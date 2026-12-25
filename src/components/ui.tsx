@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View, ViewStyle } from 'react-native';
 import { colors, radius, sideColor, sideSoft } from '../theme';
+import { useChainedInput } from './FieldChain';
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -23,7 +24,13 @@ export function NumberField(props: {
   placeholder?: string;
   optional?: boolean;
   accent?: string;
+  /** よく使う値（タップで入力）。例：[10, 20, 30] */
+  quick?: number[];
+  /** 候補の表示単位（省略時は suffix） */
+  quickUnit?: string;
 }) {
+  const chain = useChainedInput();
+  const accent = props.accent ?? colors.ink;
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>
@@ -32,6 +39,7 @@ export function NumberField(props: {
       </Text>
       <View style={styles.inputRow}>
         <TextInput
+          {...chain}
           style={styles.input}
           value={props.value}
           onChangeText={(t) => props.onChange(t.replace(/[^0-9.]/g, ''))}
@@ -43,16 +51,49 @@ export function NumberField(props: {
           accessibilityLabel={props.label}
         />
         {props.suffix ? <Text style={styles.suffix}>{props.suffix}</Text> : null}
+        {props.value !== '' && (
+          <Pressable onPress={() => props.onChange('')} hitSlop={8} accessibilityLabel={`${props.label}を消す`} style={styles.clearBtn}>
+            <Text style={styles.clearText}>×</Text>
+          </Pressable>
+        )}
       </View>
+      {props.quick && props.quick.length > 0 && (
+        <View style={styles.quickRow}>
+          {props.quick.map((q) => {
+            const active = props.value !== '' && Number(props.value) === q;
+            return (
+              <Pressable
+                key={q}
+                onPress={() => props.onChange(active ? '' : String(q))}
+                style={({ pressed }) => [
+                  styles.quick,
+                  active && { backgroundColor: accent, borderColor: accent },
+                  pressed && { opacity: 0.7 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`${props.label} ${q}${props.quickUnit ?? props.suffix ?? ''}`}
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.quickText, active && { color: '#fff' }]}>
+                  {q}
+                  {props.quickUnit ?? props.suffix ?? ''}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
 
 export function TextField(props: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const chain = useChainedInput();
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{props.label}</Text>
       <TextInput
+        {...chain}
         style={[styles.input, styles.inputRowStandalone]}
         value={props.value}
         onChangeText={props.onChange}
@@ -97,7 +138,16 @@ export function Chips<T extends string | number>(props: {
   );
 }
 
+/** 満足度（任意）。未入力のあいだは折りたたんで1行だけにする */
 export function SatisfactionPicker(props: { value?: number; onChange: (v?: number) => void; accent: string }) {
+  const [open, setOpen] = useState(props.value !== undefined);
+  if (!open && props.value === undefined) {
+    return (
+      <Pressable onPress={() => setOpen(true)} style={{ marginTop: 12 }} accessibilityRole="button">
+        <Text style={[styles.fieldLabel, { color: props.accent }]}>＋ 満足度も入れる（任意）</Text>
+      </Pressable>
+    );
+  }
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>
@@ -215,6 +265,20 @@ export const styles = StyleSheet.create({
   inputRowStandalone: { backgroundColor: colors.field, borderRadius: radius.m, paddingHorizontal: 12 },
   input: { flex: 1, fontSize: 17, color: colors.ink, paddingVertical: 11, fontVariant: ['tabular-nums'], minWidth: 0 },
   suffix: { fontSize: 14, color: colors.sub, marginLeft: 6 },
+  clearBtn: { marginLeft: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  clearText: { fontSize: 14, lineHeight: 16, color: colors.sub, fontWeight: '700' },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 },
+  quick: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    minWidth: 44,
+    alignItems: 'center',
+  },
+  quickText: { fontSize: 13, color: colors.ink, fontWeight: '700', fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     paddingHorizontal: 12,
