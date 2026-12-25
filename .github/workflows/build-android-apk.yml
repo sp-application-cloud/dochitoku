@@ -75,6 +75,9 @@ jobs:
 
       - name: Attach APK to GitHub Release (tag only)
         if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release create "$GITHUB_REF_NAME" "${{ steps.apk.outputs.name }}" --title "$GITHUB_REF_NAME" --generate-notes
+        # iPhone 版のワークフローが先に Release を作っていても失敗しないよう、無ければ作ってから添付する
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" "${{ steps.apk.outputs.name }}" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
